@@ -52,11 +52,11 @@ fun About(navController: NavController) =
                         ListHeader(content = stringResource(id = R.string.settings_others_about_developers))
                         RoundColumn {
                             LabelItem(
-                                title = "Yos-X (MULTIPLY STUDIO)",
+                                title = "Saurav Verse",
                                 desc = stringResource(id = R.string.settings_others_about_developers_yos_x)
                             ) {
                                 startWeb(
-                                    url = "https://github.com/Yos-X",
+                                    url = "https://github.com/sauravverse1-ship-it",
                                     context
                                 )
                             }
