@@ -5,10 +5,12 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -60,6 +62,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
@@ -220,35 +223,27 @@ fun PlayLists(navController: NavController) {
                 }
             } else null,
             onBulkAddToPlaylist = { source, target ->
-                scope.launch(Dispatchers.IO) {
-                    val live = playList.firstOrNull { it.listID == target.listID }
-                    val addedCount = live?.addMusicsIfAbsent(source.songDataList) ?: 0
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            context,
-                            context.getString(
-                                if (addedCount > 0) R.string.playlist_picker_added_toast else R.string.playlist_picker_already_in_toast,
-                                target.name,
-                            ),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                }
+                val live = playList.firstOrNull { it.listID == target.listID }
+                val addedCount = live?.addMusicsIfAbsent(source.songDataList) ?: 0
+                Toast.makeText(
+                    context,
+                    context.getString(
+                        if (addedCount > 0) R.string.playlist_picker_added_toast else R.string.playlist_picker_already_in_toast,
+                        target.name,
+                    ),
+                    Toast.LENGTH_SHORT,
+                ).show()
             },
             onCreateAndBulkAdd = { source, playlistName ->
-                scope.launch(Dispatchers.IO) {
-                    PlayListLibrary.create(playlistName)
-                    val created = playList.firstOrNull { it.name == playlistName }
-                        ?: return@launch
-                    playList.firstOrNull { it.listID == created.listID }
-                        ?.addMusicsIfAbsent(source.songDataList)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.playlist_picker_added_toast, playlistName),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
+                PlayListLibrary.create(playlistName)
+                val created = playList.firstOrNull { it.name == playlistName }
+                if (created != null) {
+                    created.addMusicsIfAbsent(source.songDataList)
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.playlist_picker_added_toast, playlistName),
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
             },
             onPlayNext = {
@@ -643,8 +638,10 @@ private fun PlayListContextMenuCard(
         mutableStateOf(false)
     }
     val live = PlayListLibrary.playList.firstOrNull { it.listID == playList.listID } ?: playList
-    val shape = RoundedCornerShape(18.dp)
-    val cardColor = Color(0xF4F5F5F5) withNight Color(0xFA181818)
+    val shape = RoundedCornerShape(20.dp)
+    val cardColor = Color(0xDCF8F8FA) withNight Color(0xDC1C1C1E)
+    val glassRimTop = Color.White.copy(alpha = 0.65f) withNight Color.White.copy(alpha = 0.22f)
+    val glassRimBottom = Color.White.copy(alpha = 0.14f) withNight Color.White.copy(alpha = 0.05f)
     val dividerColor = Color.Black withNight Color.White
     val pinLabel = stringResource(
         id = if (live.isPinned) {
@@ -666,6 +663,22 @@ private fun PlayListContextMenuCard(
                 spotShadowColor = Color.Black
             }
             .clip(shape)
+            .drawWithCache {
+                val rimBrush = Brush.linearGradient(
+                    colors = listOf(glassRimTop, glassRimBottom),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height),
+                )
+                val outline = shape.createOutline(size, layoutDirection, this)
+                onDrawWithContent {
+                    drawContent()
+                    drawOutline(
+                        outline = outline,
+                        brush = rimBrush,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                }
+            }
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
@@ -696,7 +709,15 @@ private fun PlayListContextMenuCard(
                     playlistOptionsExpanded = !playlistOptionsExpanded
                 },
             )
-            AnimatedVisibility(visible = playlistOptionsExpanded) {
+            AnimatedVisibility(
+                visible = playlistOptionsExpanded,
+                enter = expandVertically(
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                ) + fadeIn(animationSpec = spring(stiffness = 420f)),
+                exit = shrinkVertically(
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 460f),
+                ) + fadeOut(animationSpec = spring(stiffness = 460f)),
+            ) {
                 PlayListContextPlaylistDropDown(
                     source = live,
                     onAddToPlaylist = onBulkAddToPlaylist,
