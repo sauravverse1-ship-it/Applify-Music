@@ -1369,31 +1369,62 @@ private fun LazyItemScope.PinnedAwarePlayListItem(
     onLongClick: () -> Unit,
 ) {
     val shape = YosRoundedCornerShape(4.dp)
+    val rowCardShape = RoundedCornerShape(16.dp)
+    val rowGlassColor = Color(0x88FFFFFF) withNight Color(0x661E1E22)
+    val rowRimTop = Color.White.copy(alpha = 0.55f) withNight Color.White.copy(alpha = 0.18f)
+    val rowRimBottom = Color.White.copy(alpha = 0.10f) withNight Color.White.copy(alpha = 0.04f)
     val density = LocalDensity.current
     val rowAlpha = if (dimmed) 0.35f else 1f
     val context = LocalContext.current
     val itemInteractionSource = remember { MutableInteractionSource() }
     val itemPressed = itemInteractionSource.collectIsPressedAsState()
+    val rowScale by animateFloatAsState(
+        targetValue = when {
+            draggingThisRow -> 1.02f
+            itemPressed.value -> 0.97f
+            else -> 1f
+        },
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 460f),
+        label = "playlistRowScale",
+    )
 
     Row(
         modifier = Modifier
             .animateItem(fadeInSpec = null, fadeOutSpec = null)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
             .height(80.dp)
             .fillMaxWidth()
             .onGloballyPositioned {
                 onPositionChange(it.localToRoot(Offset.Zero))
             }
             .graphicsLayer {
+                scaleX = rowScale
+                scaleY = rowScale
                 if (draggingThisRow) {
-                    scaleX = 1.02f
-                    scaleY = 1.02f
                     shadowElevation = 16f
                 }
             }
+            .clip(rowCardShape)
             .background(
-                if (itemPressed.value) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                else Color.Transparent
+                if (itemPressed.value) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                else rowGlassColor
             )
+            .drawWithCache {
+                val rimBrush = Brush.linearGradient(
+                    colors = listOf(rowRimTop, rowRimBottom),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height),
+                )
+                val outline = rowCardShape.createOutline(size, layoutDirection, this)
+                onDrawWithContent {
+                    drawContent()
+                    drawOutline(
+                        outline = outline,
+                        brush = rimBrush,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                }
+            }
             .combinedClickable(
                 enabled = !reorderActive,
                 interactionSource = itemInteractionSource,
@@ -1405,7 +1436,7 @@ private fun LazyItemScope.PinnedAwarePlayListItem(
                 },
             )
             .alpha(rowAlpha)
-            .padding(start = 22.dp, end = 10.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Resolve the playlist's URIs to YosMediaItem for the
