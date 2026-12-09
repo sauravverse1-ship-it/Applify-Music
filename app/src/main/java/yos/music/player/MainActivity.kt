@@ -111,6 +111,11 @@ import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
+import androidx.compose.runtime.CompositionLocalProvider
+import yos.music.player.ui.widgets.backdrop.backdrops.layerBackdrop
+import yos.music.player.ui.widgets.backdrop.backdrops.rememberLayerBackdrop
+import yos.music.player.ui.widgets.basic.LocalAppBackdrop
+import yos.music.player.ui.widgets.basic.liquidGlass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import yos.music.player.code.ListenHistoryManager
@@ -281,6 +286,8 @@ class MainActivity : BaseActivity() {
                             }
 
                         val hazeState = remember { HazeState() }
+                        val appBackdrop = rememberLayerBackdrop()
+                        CompositionLocalProvider(LocalAppBackdrop provides appBackdrop) {
                         YosWrapper {
                             val isNight = isFlamingoInDarkMode()
                             if (showNowPlaying.value) {
@@ -387,6 +394,7 @@ class MainActivity : BaseActivity() {
                                         NavHost(
                                             modifier = Modifier
                                                 .fillMaxSize()
+                                                .layerBackdrop(appBackdrop)
                                                 .then(
                                                     if (SettingsLibrary.BarBlurEffect && !showNowPlaying.value) {
                                                         Modifier.haze(state = hazeState)
@@ -1300,6 +1308,7 @@ class MainActivity : BaseActivity() {
                             )
                         }
                 }
+            }
             }
     }
 }
