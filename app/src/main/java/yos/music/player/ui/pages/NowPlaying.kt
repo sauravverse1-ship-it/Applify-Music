@@ -25,6 +25,7 @@ import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,6 +42,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -201,8 +203,10 @@ import yos.music.player.ui.widgets.basic.YosBottomSheetDialog
 import yos.music.player.ui.widgets.basic.rememberAnimatedAlbumCoverState
 import yos.music.player.ui.widgets.playlist.PlayListPickerContent
 import yos.music.player.ui.widgets.sleeptimer.SleepTimerContent
+import yos.music.player.code.EqualizerController
 import yos.music.player.code.SleepTimer
 import yos.music.player.code.SleepTimerState
+import yos.music.player.ui.widgets.equalizer.EqualizerContent
 import yos.music.player.ui.widgets.basic.ShadowImageWithCache
 import yos.music.player.ui.widgets.basic.YosWrapper
 import yos.music.player.ui.widgets.effects.ShadowType
@@ -2296,6 +2300,10 @@ private fun NowPlayingOverflowSheet(
                         navigationDirection.intValue = SheetNavigationForward
                         screen = OverflowScreen.SleepTimer
                     },
+                    onPickEqualizer = {
+                        navigationDirection.intValue = SheetNavigationForward
+                        screen = OverflowScreen.Equalizer
+                    },
                 )
 
                 OverflowScreen.Playlist -> PlayListPickerContent(
@@ -2314,12 +2322,19 @@ private fun NowPlayingOverflowSheet(
                         screen = OverflowScreen.Menu
                     },
                 )
+
+                OverflowScreen.Equalizer -> EqualizerContent(
+                    onBack = {
+                        navigationDirection.intValue = SheetNavigationBackward
+                        screen = OverflowScreen.Menu
+                    },
+                )
             }
         }
     }
 }
 
-private enum class OverflowScreen { Menu, Playlist, SleepTimer }
+private enum class OverflowScreen { Menu, Playlist, SleepTimer, Equalizer }
 
 private enum class OverflowLibraryTarget(val route: String)
 {
@@ -2335,6 +2350,7 @@ private fun OverflowMenuBody(
     onDismiss: () -> Unit,
     onPickPlaylist: () -> Unit,
     onPickSleepTimer: () -> Unit,
+    onPickEqualizer: () -> Unit,
 ) {
     val addToPlaylistLabel = stringResource(R.string.now_playing_overflow_add_to_playlist)
     val sleepTimerLabel = stringResource(R.string.now_playing_overflow_sleep_timer)
@@ -2342,11 +2358,12 @@ private fun OverflowMenuBody(
     // PRD FR-OM-13: highlight the Sleep Timer row when a timer is running.
     // No subtitle is shown — only the tint changes.
     val sleepTimerActive = SleepTimer.state.value is SleepTimerState.Active
+    val equalizerActive = EqualizerController.enabled.value
     val accent = MaterialTheme.colorScheme.primary
 
     val items = remember(
-        addToPlaylistLabel, sleepTimerLabel, sleepTimerActive, accent,
-        onPickPlaylist, onPickSleepTimer,
+        addToPlaylistLabel, sleepTimerLabel, sleepTimerActive, equalizerActive, accent,
+        onPickPlaylist, onPickSleepTimer, onPickEqualizer,
     ) {
         listOf(
             ActionItem(
@@ -2359,6 +2376,12 @@ private fun OverflowMenuBody(
                 label = sleepTimerLabel,
                 tint = if (sleepTimerActive) accent else null,
                 onClick = onPickSleepTimer,
+            ),
+            ActionItem(
+                iconRes = R.drawable.ic_action_sort,
+                label = "Equalizer",
+                tint = if (equalizerActive) accent else null,
+                onClick = onPickEqualizer,
             ),
         )
     }
@@ -2787,11 +2810,22 @@ private fun PlayerControl(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val prevInteraction = remember { MutableInteractionSource() }
+                            val prevPressed by prevInteraction.collectIsPressedAsState()
+                            val prevScale by animateFloatAsState(
+                                targetValue = if (prevPressed) 0.82f else 1f,
+                                animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+                                label = "prevScale",
+                            )
                             Box(
                                 modifier = Modifier
                                     .size(61.dp)
+                                    .graphicsLayer {
+                                        scaleX = prevScale
+                                        scaleY = prevScale
+                                    }
                                     .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
+                                        interactionSource = prevInteraction,
                                         indication = ripple(bounded = false),
                                         onClick = {
                                             Vibrator.click(context)
@@ -2810,11 +2844,22 @@ private fun PlayerControl(
 
                             Spacer(modifier = Modifier.width(43.dp))
 
+                            val playInteraction = remember { MutableInteractionSource() }
+                            val playPressed by playInteraction.collectIsPressedAsState()
+                            val playScale by animateFloatAsState(
+                                targetValue = if (playPressed) 0.84f else 1f,
+                                animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+                                label = "playScale",
+                            )
                             Box(
                                 modifier = Modifier
                                     .size(58.5.dp)
+                                    .graphicsLayer {
+                                        scaleX = playScale
+                                        scaleY = playScale
+                                    }
                                     .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
+                                        interactionSource = playInteraction,
                                         indication = ripple(bounded = false),
                                         onClick = {
                                             Vibrator.click(context)
@@ -2850,11 +2895,22 @@ private fun PlayerControl(
                                 }
                             }
                             Spacer(modifier = Modifier.width(43.dp))
+                            val nextInteraction = remember { MutableInteractionSource() }
+                            val nextPressed by nextInteraction.collectIsPressedAsState()
+                            val nextScale by animateFloatAsState(
+                                targetValue = if (nextPressed) 0.82f else 1f,
+                                animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+                                label = "nextScale",
+                            )
                             Box(
                                 modifier = Modifier
                                     .size(61.dp)
+                                    .graphicsLayer {
+                                        scaleX = nextScale
+                                        scaleY = nextScale
+                                    }
                                     .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
+                                        interactionSource = nextInteraction,
                                         indication = ripple(bounded = false),
                                         onClick = {
                                             Vibrator.click(context)

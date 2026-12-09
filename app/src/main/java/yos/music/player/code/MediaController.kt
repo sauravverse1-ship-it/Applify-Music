@@ -1598,9 +1598,14 @@ class YosPlaybackService : MediaSessionService() {
 
         listenStatsTracker = ListenStatsTracker(player)
         listenStatsTracker?.start()
+        EqualizerController.attachToSession(player.audioSessionId)
 
         forwardingPlayer.addListener(
             object : Player.Listener {
+                override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                    EqualizerController.attachToSession(audioSessionId)
+                }
+
                 override fun onTracksChanged(tracks: Tracks) {
                     // A skip reports empty tracks while the next item prepares, so the song
                     // change is handled before the empty check: stop the previous song's

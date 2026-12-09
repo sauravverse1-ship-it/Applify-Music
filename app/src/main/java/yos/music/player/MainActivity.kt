@@ -935,9 +935,19 @@ class MainActivity : BaseActivity() {
                                                             .fillMaxWidth()
                                                             .then(
                                                                 if (isCollapsedState.value) {
-                                                                    Modifier.height(miniPlayerHeight)
+                                                                    Modifier
+                                                                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                                                                        .height(miniPlayerHeight)
+                                                                        .liquidGlass(
+                                                                            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                                                                            blurRadius = 14.dp,
+                                                                            tintAlpha = 0.48f,
+                                                                            enableLens = true,
+                                                                        )
                                                                 } else {
-                                                                    Modifier.fillMaxSize()
+                                                                    Modifier
+                                                                        .fillMaxSize()
+                                                                        .background(color)
                                                                 }
                                                             )
                                                             .graphicsLayer {
@@ -946,7 +956,6 @@ class MainActivity : BaseActivity() {
                                                                 this.alpha =
                                                                     yosBottomSheetConfig.menuAlpha
                                                             }
-                                                            .background(color)
                                                     ) {
                                                         Box(
                                                             modifier = Modifier
