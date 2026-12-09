@@ -1,8 +1,8 @@
-# Flamingo
+# Applify Music
 
 ![main_banner](docs/pics/main_banner.jpg)
 
-Flamingo is a local music player for Android, styled after Apple Music, and is currently in development.
+Applify Music is a local music player for Android, styled after Apple Music with fluid liquid glass effects and spring animations. Developed by **Saurav Verse**.
 ## Interface
 
 <table width="100%">
