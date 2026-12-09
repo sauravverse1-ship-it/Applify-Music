@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
@@ -56,7 +57,7 @@ fun Modifier.liquidGlass(
             effects = {
                 colorControls(brightness = if (isLight) 0.04f else -0.04f, saturation = 1.25f)
                 blur(blurRadius.toPx())
-                if (enableLens && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (enableLens && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && size.isSpecified && size.minDimension > 0f) {
                     lens(
                         refractionHeight = 20.dp.toPx(),
                         refractionAmount = 24.dp.toPx(),
