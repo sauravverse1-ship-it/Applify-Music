@@ -9,6 +9,7 @@
  */
 package yos.music.player.ui.widgets.backdrop
 
+import android.annotation.SuppressLint
 import org.intellij.lang.annotations.Language
 
 sealed interface RuntimeShaderCache {
@@ -20,6 +21,7 @@ internal class RuntimeShaderCacheImpl : RuntimeShaderCache {
 
     private val runtimeShaders = mutableMapOf<String, RuntimeShader>()
 
+    @SuppressLint("NewApi")
     override fun obtainRuntimeShader(key: String, string: String): RuntimeShader {
         return runtimeShaders.getOrPut(key) { RuntimeShader(string) }
     }
